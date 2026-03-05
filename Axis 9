@@ -1,0 +1,40 @@
+from dataclasses import dataclass
+
+@dataclass
+class State:
+    gap_active: bool = False
+    hold_buffer: bool = False
+    epoch: int = 0
+    system_quiescent: bool = True
+
+def launch_key_ok(cmd_epoch, st):
+    return cmd_epoch == st.epoch and st.system_quiescent and not st.gap_active
+
+def cadence(w):
+    probe = (w % 3 == 0)
+    geom  = (w % 6 == 0)
+    audit = (w % 7 == 0)
+    return probe, geom, audit
+
+def verify(st):
+    assert (st.hold_buffer is not None) == st.gap_active
+
+def run_axis9(cmd_epoch):
+    st = State()
+    w = 0
+
+    while True:
+
+        if not launch_key_ok(cmd_epoch, st):
+            return "BLOCKED"
+
+        probe, geom, audit = cadence(w)
+        verify(st)
+
+        if geom and not st.gap_active:
+            print("GEOMETRIC DECODE")
+
+        if audit:
+            print("COMMIT TRUE")
+
+        w += 1
